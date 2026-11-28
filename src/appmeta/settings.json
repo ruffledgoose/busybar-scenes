@@ -39,6 +39,13 @@
           "label": "Color"
         }
       ]
+    },
+    "icon_url": {
+      "label": "Custom icon pack URL",
+      "type": "string",
+      "default": "",
+      "description": "Optional. A folder with <name>.xpm files; if set, it is used instead of the pack above.",
+      "max_length": 255
     }
   }
 }

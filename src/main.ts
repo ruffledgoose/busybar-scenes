@@ -40,18 +40,19 @@ function bundledIcon(file: string): Element {
 }
 
 /**
- * The scene's icon: shipped inside the app when it is one of the core icons, else the pixel version fetched from
- * the icon library (state.xpm), and the palette until that has arrived or when it does not exist.
+ * The scene's icon: the pixel version fetched from the icon library (state.xpm) if there is one, else the version
+ * shipped inside the app when it is one of the core icons, else the palette (until the fetch has arrived or when
+ * nothing has the icon).
  */
 function iconElement(s: State, icon: string | undefined, pack: string): Element {
   if (icon === undefined) return bundledIcon("ha");
   // The shipped icons come white (standard pack) or coloured (color pack).
   const shipped = (name: string): Element =>
     bundledIcon(`mdi_${pack === DEFAULT_PACK ? "" : "color_"}${name.replace(/-/g, "_")}`);
-  if (MDI_ICONS.has(icon)) return shipped(icon);
+  // A fetched icon wins: with a custom pack even the shipped icons are fetched.
   const xpm = s.xpm[icon];
   if (xpm) return { id: "sc_icon", type: "xpmbitmap", data: xpm, x: 1, y: 0, z_index: 1 };
-  return shipped(DEFAULT_ICON);
+  return shipped(MDI_ICONS.has(icon) ? icon : DEFAULT_ICON);
 }
 
 /** The icon library, served by GitHub Pages from the public repository of this app. */
@@ -60,24 +61,29 @@ const ICON_BASE = "https://ruffledgoose.github.io/busybar-scenes/icons";
 /** The pack that has every icon: all other packs fall back to it, and it is used when the setting is missing. */
 const DEFAULT_PACK = "standard";
 
-async function fetchPackIcon(base: string, pack: string, icon: string): Promise<string> {
-  const res = await fetch(`${base}/${encodeURIComponent(pack)}/${encodeURIComponent(icon)}.xpm`);
-  if (!res.ok) throw new Error(`icon ${pack}/${icon}: ${res.status}`);
+/** Fetches `<folder>/<icon>.xpm`: a small XPM text file. Rejects when it is missing or not an XPM. */
+async function fetchXpm(folder: string, icon: string): Promise<string> {
+  const res = await fetch(`${folder}/${encodeURIComponent(icon)}.xpm`);
+  if (!res.ok) throw new Error(`icon ${folder}/${icon}: ${res.status}`);
   const text = await res.text();
-  if (!text.startsWith("! XPM2") || text.length > 4096) throw new Error(`icon ${pack}/${icon}: not an XPM`);
+  if (!text.startsWith("! XPM2") || text.length > 4096) throw new Error(`icon ${folder}/${icon}: not an XPM`);
   return text;
 }
 
 /**
- * Fetches one icon of the chosen pack from the library, a small XPM text file. An icon the pack does not have
- * comes from the standard pack. Rejects when neither has it.
+ * Fetches one icon. The folder comes from the "custom icon pack URL" setting when that is filled in, else from
+ * the chosen pack of our library. An icon that folder does not have comes from our standard pack, which has them
+ * all (the shipped icons need no fallback: the app has them). Rejects when nothing has it.
  */
-async function fetchIcon(pack: string, icon: string): Promise<string> {
-  if (pack === DEFAULT_PACK) return fetchPackIcon(ICON_BASE, pack, icon);
+async function fetchIcon(cfg: Config, icon: string): Promise<string> {
+  const standard = `${ICON_BASE}/${DEFAULT_PACK}`;
+  const folder = cfg.iconUrl || `${ICON_BASE}/${cfg.iconPack}`;
+  if (folder === standard) return fetchXpm(standard, icon);
   try {
-    return await fetchPackIcon(ICON_BASE, pack, icon);
-  } catch {
-    return fetchPackIcon(ICON_BASE, DEFAULT_PACK, icon);
+    return await fetchXpm(folder, icon);
+  } catch (err) {
+    if (MDI_ICONS.has(icon)) throw err;
+    return fetchXpm(standard, icon);
   }
 }
 
@@ -87,6 +93,8 @@ interface Config {
   label: string;
   /** Icon pack: a folder of the library. */
   iconPack: string;
+  /** Folder of a custom icon pack, without a trailing slash; empty when the pack above is used. */
+  iconUrl: string;
 }
 
 /** Persisted: last known scene list (instant start) and how often each scene was used. */
@@ -173,6 +181,7 @@ async function readConfig(): Promise<Config> {
     token: str(values.ha_token),
     label: str(values.label).toLowerCase(),
     iconPack: /^[a-z0-9_-]+$/.test(str(values.icon_pack)) ? str(values.icon_pack) : DEFAULT_PACK,
+    iconUrl: /^https?:\/\//.test(str(values.icon_url)) ? str(values.icon_url).replace(/\/+$/, "") : "",
   };
 }
 
@@ -386,18 +395,18 @@ function main(): void {
   const ensureIcon = (): void => {
     if (stopped) return;
     const icon = state.scenes[state.selected]?.icon;
-    if (!icon || MDI_ICONS.has(icon) || state.xpm[icon] !== undefined || !cfg) return;
+    if (!icon || !cfg || (MDI_ICONS.has(icon) && !cfg.iconUrl) || state.xpm[icon] !== undefined) return;
     if (iconTimer !== null) clearTimeout(iconTimer);
     iconTimer = setTimeout(() => {
       iconTimer = null;
       const current = state.scenes[state.selected]?.icon;
-      if (stopped || !cfg || !current || MDI_ICONS.has(current) || state.xpm[current] !== undefined) return;
+      if (stopped || !cfg || !current || (MDI_ICONS.has(current) && !cfg.iconUrl) || state.xpm[current] !== undefined) return;
       if (iconInFlight) {
         ensureIcon();
         return;
       }
       iconInFlight = true;
-      void fetchIcon(cfg.iconPack, current)
+      void fetchIcon(cfg, current)
         .then((xpm) => {
           state.xpm[current] = xpm;
         })
@@ -424,8 +433,8 @@ function main(): void {
   const loadConfig = async (): Promise<Config> => {
     const c = await readConfig();
     if (!c.url || !c.token) throw new Error("no-config");
-    // Another pack: what was fetched so far belongs to the old one.
-    if (cfg && cfg.iconPack !== c.iconPack) state.xpm = {};
+    // Another pack or folder: what was fetched so far belongs to the old one.
+    if (cfg && (cfg.iconPack !== c.iconPack || cfg.iconUrl !== c.iconUrl)) state.xpm = {};
     state.pack = c.iconPack;
     cfg = c;
     return c;

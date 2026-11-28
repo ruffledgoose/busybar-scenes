@@ -15,7 +15,8 @@ Home Assistant scene launcher for the BUSY Bar. The dial picks a scene, OK activ
 | Home Assistant URL | e.g. `http://homeassistant.local:8123` or the IP |
 | Long-Lived Access Token | Home Assistant profile → Security → Long-lived access tokens |
 | Scene label | Home Assistant label id/name, e.g. `busybar`; `*` = all scenes |
-| Icon pack | `Standard` or `Color`: the style of the icons that are not built in |
+| Icon pack | `Standard` or `Color`: the style of the icons |
+| Custom icon pack URL | optional: a folder with `<name>.xpm` files that replaces the icon pack above; leave empty to use the icon pack |
 
 ## Icon library
 
@@ -28,7 +29,7 @@ Home Assistant scene launcher for the BUSY Bar. The dial picks a scene, OK activ
 
 A pack does not have to be complete: an icon that the chosen pack does not have comes from `standard`, which has them all. In the color pack, rarer icons are therefore white. The 33 colour icons are built into the app, in both variants, so they appear at once and without a network. Only the pack and the icon name are sent; nothing about your Home Assistant leaves your network.
 
-`npm run icons` regenerates the library and the built-in set from [`@mdi/js`](https://github.com/Templarian/MaterialDesign-SVG) (Apache-2.0). The coloured icons are the `COLORED` list in [`scripts/mdi-icons.mjs`](scripts/mdi-icons.mjs); add an icon and its colour there to include it in the color pack. To add a pack, add its name to `PACKS`, a rule in `colorFor`, and an entry in `src/appmeta/settings.json`.
+`npm run icons` regenerates the library and the built-in set from [`@mdi/js`](https://github.com/Templarian/MaterialDesign-SVG) (Apache-2.0). The coloured icons are the `COLORED` list in [`scripts/mdi-icons.mjs`](scripts/mdi-icons.mjs); add an icon and its colour there to include it in the color pack. To add a pack, see [CONTRIBUTING.md](CONTRIBUTING.md): you can host a pack yourself and enter its address in *Custom icon pack URL*, or contribute it so it becomes a choice in *Icon pack*.
 
 ## Privacy
 
