@@ -1,7 +1,7 @@
 {
   "name": "scenes",
   "private": true,
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Home Assistant scene launcher for the BUSY Bar",
   "author": "maikerdmann",
   "type": "module",
