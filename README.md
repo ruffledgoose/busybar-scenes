@@ -8,6 +8,39 @@ Home Assistant scene launcher for the BUSY Bar. The dial picks a scene, OK activ
 - **Keys**: dial = select, OK = activate, START = sync with Home Assistant, BACK = exit.
 - The back display shows a window of the list around the selection.
 
+## Setup
+
+You need a Home Assistant that the bar can reach over your network, and about five minutes.
+
+**1. Install the app on the bar.** Use the BUSY app catalog once the app is listed there, or build and install it yourself, see [Build and install](#build-and-install).
+
+**2. Create an access token in Home Assistant.** Open your profile (your name at the bottom of the sidebar), switch to the **Security** tab, scroll to **Long-lived access tokens**, choose **Create token**, give it a name such as `BUSY Bar` and copy it. It is shown only once. The token has the rights of your user. For tighter control create a separate Home Assistant user for the bar and make the token with that user.
+
+**3. Choose the scenes for the bar.** The bar shows the scenes that carry one Home Assistant label, so you do not have to scroll through all of them.
+
+1. In Home Assistant open **Settings → Areas, labels & zones → Labels** and create a label, for example `busybar`.
+2. Open **Settings → Devices & services → Entities**, search for `scene.`, select the scenes you want (use the selection mode for several at once) and choose **Add label**. For a single scene you can also open it, then its settings (gear), and pick the label there.
+3. Optional: give a scene its own icon in the same settings (**Icon**, for example `mdi:sofa`). Scenes without one get the palette.
+
+If you want every scene, skip the label and enter `*` in the settings below.
+
+**4. Enter the settings on the bar.** Open the bar's web interface in a browser, go to the settings of the Scenes app and fill in:
+
+- **Home Assistant URL**: the address of Home Assistant including the port, for example `http://192.168.1.10:8123`. If `homeassistant.local` does not work on the bar, use the IP address.
+- **Long-Lived Access Token**: the token from step 2.
+- **Scene label**: the label from step 3 (`busybar` by default). The label's id is its name in lowercase, with spaces as `_`. `*` shows all scenes.
+
+**5. Start the app.** The scenes appear after a moment: turn the dial to pick one and press **OK** to activate it. Press **START** to reload the list after you changed labels or scenes in Home Assistant.
+
+If something is wrong the bar says what:
+
+| Display | Meaning |
+|---|---|
+| `NO URL/TOKEN` | the Home Assistant URL or the token is empty in the settings |
+| `BAD TOKEN` | Home Assistant rejected the token; create a new one |
+| `NET ERR` | Home Assistant is not reachable from the bar: check the address, the port and that both are on the same network |
+| `NO SCENES` | nothing carries the label; check the label in step 3 or use `*` |
+
 ## Settings (web UI of the bar)
 
 | Field | Meaning |
